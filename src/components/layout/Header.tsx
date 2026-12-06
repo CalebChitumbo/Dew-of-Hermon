@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { getVisibleNavEntries } from "@/components/layout/nav-config";
 import { SidebarNav } from "@/components/layout/SidebarNav";
 import { useCampLeadAccess } from "@/hooks/useCampLeadAccess";
+import { useCampFollowUpAccess } from "@/hooks/useCampFollowUpAccess";
 import { useFundraisingAccess } from "@/hooks/useFundraisingAccess";
 import { useTransportAccess } from "@/hooks/useTransportAccess";
 import { useMediaAccess } from "@/hooks/useMediaAccess";
@@ -23,6 +24,7 @@ export function Header() {
   const { pagePermissions } = useAccessControl();
   const { canManage: canManageCamp, canViewStatus: canViewCampStatus } =
     useCampLeadAccess();
+  const { canCall: canCallCampers } = useCampFollowUpAccess();
   const { canPlanBraai } = useFundraisingAccess();
   const { canManageTransport, canApproveAccounts } = useTransportAccess();
   const { canManageMedia } = useMediaAccess();
@@ -36,6 +38,7 @@ export function Header() {
   const extraKeys: string[] = [];
   if (canManageCamp) extraKeys.push("rops_camp");
   if (canViewCampStatus) extraKeys.push("rops_camp_status");
+  if (canCallCampers) extraKeys.push("rops_camp_follow_up");
   if (canPlanBraai) extraKeys.push("fundraising");
   if (canManageTransport) extraKeys.push("transport_requests");
   if (canApproveAccounts) extraKeys.push("accounts_approvals");

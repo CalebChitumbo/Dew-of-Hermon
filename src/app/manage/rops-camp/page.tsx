@@ -59,10 +59,18 @@ import {
   Printer,
   SlidersHorizontal,
   FileSpreadsheet,
+  PhoneCall,
 } from "lucide-react";
 import { downloadCampQrTags } from "@/lib/camp-qr-tags";
 import { cn } from "@/lib/utils";
 import type { CampPaymentStatus } from "@/types";
+import { FollowUpBadge } from "@/components/rops-camp/FollowUpBadge";
+import {
+  ATTENDANCE_LABELS,
+  OUTCOME_LABELS,
+  PAYMENT_LABELS,
+  type FollowUpSummary,
+} from "@/lib/camp-follow-ups";
 
 interface RegistrationRow {
   id: string;
@@ -109,6 +117,8 @@ interface RegistrationRow {
   qrEmailSentTo: string | null;
   qrEmailCount: number;
   createdAt: string;
+  /** Pre-camp phone follow-up summary (see /manage/rops-camp/follow-up). */
+  followUp: FollowUpSummary;
 }
 
 /** Live registration cap for a camp, as returned by the capacity endpoint. */
@@ -547,6 +557,12 @@ function RopsCampAdminInner() {
         {/* One column on the narrowest phones — "Email QR passes" needs ~148px
             and a half-width tile only offers ~141px below 380px. */}
         <div className="mt-3 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap">
+          <Link href="/manage/rops-camp/follow-up" className={toolShell}>
+            <Button variant="outline" className={toolButton}>
+              <PhoneCall className="mr-2 h-4 w-4 shrink-0" />
+              Follow-up calls
+            </Button>
+          </Link>
           <Link href="/manage/rops-camp/announcements" className={toolShell}>
             <Button variant="outline" className={toolButton}>
               <Megaphone className="mr-2 h-4 w-4 shrink-0" />
@@ -799,6 +815,9 @@ function RopsCampAdminInner() {
                             <Badge className="bg-teal/15 text-teal-dark hover:bg-teal/15">
                               Sponsored
                             </Badge>
+                          )}
+                          {row.followUp.callCount > 0 && (
+                            <FollowUpBadge followUp={row.followUp} prefix="Call:" />
                           )}
                           {row.onPass ? (
                             <Badge className="bg-clay-800 text-white hover:bg-clay-800">
@@ -1246,6 +1265,9 @@ function RegistrationCardLux({
         {row.sponsorshipId && (
           <Badge className="bg-teal/15 text-teal-dark hover:bg-teal/15">Sponsored</Badge>
         )}
+        {row.followUp.callCount > 0 && (
+          <FollowUpBadge followUp={row.followUp} prefix="Call:" />
+        )}
         {row.onPass ? (
           <Badge className="bg-clay-800 text-white hover:bg-clay-800">
             <DoorOpen className="mr-1 h-3 w-3" />
@@ -1488,6 +1510,70 @@ function RegistrationDialog({
               <Info label="Consent given" value={row.consentGiven ? "Yes" : "No"} />
               <Info label="Notes" value={row.notes ?? "—"} full />
             </div>
+          </Section>
+
+          <Section title="Follow-up calls">
+            {row.followUp.callCount === 0 ? (
+              <p className="text-sm text-clay-500">
+                Not called yet
+                {row.followUp.assignedToName
+                  ? ` — assigned to ${row.followUp.assignedToName}`
+                  : ""}
+                .{" "}
+                <Link href="/manage/rops-camp/follow-up" className="text-teal underline">
+                  Open the call list
+                </Link>
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <Info
+                  label="Coming?"
+                  value={
+                    row.followUp.attendance
+                      ? ATTENDANCE_LABELS[row.followUp.attendance]
+                      : "Not reached yet"
+                  }
+                />
+                <Info
+                  label="Payment (as told)"
+                  value={
+                    row.followUp.payment
+                      ? `${PAYMENT_LABELS[row.followUp.payment]}${
+                          row.followUp.amountPaid !== null
+                            ? ` — ${camp.currency} ${row.followUp.amountPaid}`
+                            : ""
+                        }${
+                          row.followUp.expectedPaymentDate
+                            ? ` · will pay by ${row.followUp.expectedPaymentDate}`
+                            : ""
+                        }`
+                      : "—"
+                  }
+                />
+                <Info label="Needs" value={row.followUp.needs ?? "—"} full />
+                <Info label="Latest notes" value={row.followUp.lastNotes ?? "—"} full />
+                <Info
+                  label="Last call"
+                  value={`${
+                    row.followUp.lastOutcome ? OUTCOME_LABELS[row.followUp.lastOutcome] : "—"
+                  }${row.followUp.lastCallByName ? ` · ${row.followUp.lastCallByName}` : ""}${
+                    row.followUp.lastCallAt
+                      ? ` · ${format(new Date(row.followUp.lastCallAt), "MMM d, HH:mm")}`
+                      : ""
+                  } (${row.followUp.callCount} call${row.followUp.callCount === 1 ? "" : "s"})`}
+                />
+                <Info
+                  label="Review"
+                  value={
+                    row.followUp.reviewed
+                      ? `Reviewed by ${row.followUp.reviewedByName ?? "admin"}${
+                          row.followUp.reviewNote ? ` — ${row.followUp.reviewNote}` : ""
+                        }`
+                      : "Not reviewed yet"
+                  }
+                />
+              </div>
+            )}
           </Section>
 
           <Section title="Check-in">

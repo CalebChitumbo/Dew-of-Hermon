@@ -231,6 +231,30 @@ export async function GET() {
         set("rops_camp", n);
       })(),
 
+      // 10b. Camp follow-up calls — campers handed to this caller who haven't
+      //      been phoned yet, plus (for camp admins) calls flagged for review.
+      (async () => {
+        const isCampAdmin = can("manage_camp_registrations");
+        if (!isCampAdmin && !can("camp_follow_up_calls")) return;
+        const mine = await adminDb
+          .collection("campRegistrations")
+          .where("followUp.assignedToUid", "==", caller.uid)
+          .get();
+        let n = mine.docs.filter(
+          (doc) => !(doc.data().followUp?.callCount > 0)
+        ).length;
+        if (isCampAdmin) {
+          const flagged = await adminDb
+            .collection("campRegistrations")
+            .where("followUp.flagged", "==", true)
+            .get();
+          n += flagged.docs.filter(
+            (doc) => doc.data().followUp?.reviewed !== true
+          ).length;
+        }
+        set("rops_camp_follow_up", n);
+      })(),
+
       // 11. Talent Submissions — awaiting leadership review.
       (async () => {
         if (!isAdminPlus) return;

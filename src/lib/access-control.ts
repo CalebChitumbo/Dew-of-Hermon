@@ -156,6 +156,14 @@ export const PAGE_DEFINITIONS: PageDefinition[] = [
     lockedRoles: { SUPER_ADMIN: "edit" },
   },
   {
+    key: "rops_camp_follow_up",
+    label: "ROPs Camp Follow-up Calls",
+    description:
+      "The call list for phoning registered campers — log whether they're coming, payment and needs",
+    route: "/manage/rops-camp/follow-up",
+    lockedRoles: { SUPER_ADMIN: "edit" },
+  },
+  {
     key: "fundraising",
     label: "Fundraising",
     description: "Plan fundraising activities and assign braai responsibilities",
@@ -376,6 +384,16 @@ export const DEFAULT_PAGE_PERMISSIONS: PagePermissions = {
     VICE_CHAIRPERSON: "none",
     ADMIN: "none",
     DEPARTMENT_LEAD: "view",
+    YOUTH_LEADER: "none",
+    MEMBER: "none",
+  },
+  // Reached through the camp_follow_up_calls feature (see Sidebar/Header),
+  // which is what decides who sees it — not the role alone.
+  rops_camp_follow_up: {
+    SUPER_ADMIN: "edit",
+    VICE_CHAIRPERSON: "none",
+    ADMIN: "none",
+    DEPARTMENT_LEAD: "none",
     YOUTH_LEADER: "none",
     MEMBER: "none",
   },
@@ -764,6 +782,14 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     supportsDepartmentRules: true,
   },
   {
+    key: "camp_follow_up_calls",
+    label: "Make Camp Follow-up Calls",
+    description:
+      "Phone registered campers from the call list and record whether they're coming, what they've paid and what they need (names and phone numbers only — no medical details)",
+    category: "ROPs Camp",
+    supportsDepartmentRules: true,
+  },
+  {
     key: "serve_camp_meals",
     label: "Serve Camp Meals",
     description:
@@ -919,6 +945,7 @@ export const DEFAULT_FEATURE_MIN_ROLES: FeatureMinRoles = {
   camp_pass_chair: "SUPER_ADMIN",
   scan_camp_passes: "ADMIN",
   serve_camp_meals: "ADMIN",
+  camp_follow_up_calls: "ADMIN",
   manage_communications: "ADMIN",
   view_communications_reports: "ADMIN",
   manage_fundraising: "ADMIN",
@@ -1035,6 +1062,14 @@ export const DEFAULT_DEPARTMENT_ACCESS_RULES: DepartmentAccessRule[] = [
   {
     featureKey: "scan_camp_passes",
     departmentName: "Ushering & Protocol",
+    requiresLeadership: false,
+    allowedRoles: [],
+  },
+  // Follow-up callers: anyone on the ROPs Camp team. The Chairperson can add
+  // other departments from Settings → Access Control.
+  {
+    featureKey: "camp_follow_up_calls",
+    departmentName: "ROPs Camp",
     requiresLeadership: false,
     allowedRoles: [],
   },

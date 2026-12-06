@@ -1,3 +1,5 @@
+import { serializeFollowUpSummary } from "@/lib/camp-follow-ups";
+
 export function serializeRegistration(
   id: string,
   data: FirebaseFirestore.DocumentData
@@ -55,6 +57,8 @@ export function serializeRegistration(
     // Temporarily off-site on an approved exit pass (see /manage/rops-camp/passes).
     onPass: data.onPass ?? false,
     activePassId: data.activePassId ?? null,
+    // Pre-camp phone follow-up (see /manage/rops-camp/follow-up).
+    followUp: serializeFollowUpSummary(data.followUp),
     createdAt:
       data.createdAt?.toDate?.()?.toISOString() ?? new Date().toISOString(),
     updatedAt:

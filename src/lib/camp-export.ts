@@ -1,6 +1,11 @@
 import ExcelJS from "exceljs";
 import type { CampDefinition } from "@/types";
 import type { serializeRegistration } from "@/app/api/camp-registrations/_serialize";
+import {
+  ATTENDANCE_LABELS,
+  OUTCOME_LABELS,
+  PAYMENT_LABELS,
+} from "@/lib/camp-follow-ups";
 
 /**
  * The camper register as a real .xlsx workbook.
@@ -314,6 +319,87 @@ const COLUMNS: ExportColumn[] = [
     width: 26,
     kind: "text",
     value: (r) => r.qrEmailSentTo,
+  },
+
+  // Pre-camp phone follow-up — what the callers were told.
+  {
+    header: "Follow-up: coming?",
+    width: 14,
+    kind: "text",
+    value: (r) =>
+      r.followUp.attendance
+        ? ATTENDANCE_LABELS[r.followUp.attendance]
+        : r.followUp.callCount > 0
+          ? "Not reached"
+          : "Not called",
+  },
+  {
+    header: "Follow-up: payment (as told)",
+    width: 20,
+    kind: "text",
+    value: (r) => (r.followUp.payment ? PAYMENT_LABELS[r.followUp.payment] : null),
+  },
+  {
+    header: "Follow-up: amount paid so far",
+    width: 14,
+    kind: "money",
+    value: (r) => r.followUp.amountPaid,
+  },
+  {
+    header: "Follow-up: will pay by",
+    width: 13,
+    kind: "date",
+    value: (r) => dateOnlySerial(r.followUp.expectedPaymentDate),
+  },
+  {
+    header: "Follow-up: needs",
+    width: 30,
+    kind: "text",
+    wrap: true,
+    value: (r) => r.followUp.needs,
+  },
+  {
+    header: "Follow-up: latest notes",
+    width: 40,
+    kind: "text",
+    wrap: true,
+    value: (r) => r.followUp.lastNotes,
+  },
+  {
+    header: "Follow-up: calls made",
+    width: 10,
+    kind: "number",
+    value: (r) => r.followUp.callCount,
+  },
+  {
+    header: "Follow-up: last call",
+    width: 22,
+    kind: "text",
+    value: (r) =>
+      r.followUp.lastOutcome
+        ? `${OUTCOME_LABELS[r.followUp.lastOutcome]}${
+            r.followUp.lastCallByName ? ` (${r.followUp.lastCallByName})` : ""
+          }`
+        : null,
+  },
+  {
+    header: "Follow-up: last call at (CAT)",
+    width: 18,
+    kind: "datetime",
+    value: (r) => timestampSerial(r.followUp.lastCallAt),
+  },
+  {
+    header: "Follow-up: assigned caller",
+    width: 20,
+    kind: "text",
+    value: (r) => r.followUp.assignedToName,
+  },
+  {
+    header: "Follow-up: review note",
+    width: 30,
+    kind: "text",
+    wrap: true,
+    value: (r) => r.followUp.reviewNote,
   },
 
   {
