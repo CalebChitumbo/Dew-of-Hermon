@@ -67,9 +67,9 @@ export const BROADCAST_TOKENS: BroadcastToken[] = [
     group: "Camper",
   },
   { token: "campName", label: "Camp name", hint: "e.g. ROPs X Camp 2026", group: "Camp" },
-  { token: "campDates", label: "Camp dates", hint: "e.g. 27 August – 31 August 2026", group: "Camp" },
-  { token: "campStartDate", label: "Start date", hint: "e.g. 27 August 2026", group: "Camp" },
-  { token: "campEndDate", label: "End date", hint: "e.g. 31 August 2026", group: "Camp" },
+  { token: "campDates", label: "Camp dates", hint: "e.g. 10 December – 14 December 2026", group: "Camp" },
+  { token: "campStartDate", label: "Start date", hint: "e.g. 10 December 2026", group: "Camp" },
+  { token: "campEndDate", label: "End date", hint: "e.g. 14 December 2026", group: "Camp" },
   { token: "campVenue", label: "Venue", hint: "Where camp is being held", group: "Camp" },
   {
     token: "daysToCamp",

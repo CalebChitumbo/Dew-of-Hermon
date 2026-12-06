@@ -95,7 +95,8 @@ export function useFeatureAccess(): FeatureAccess {
         userData.departmentIds ?? [],
         userData.leadsDepartmentIds ?? [],
         deptMap ?? {},
-        { minRoles: featureMinRoles, rules: departmentAccessRules }
+        { minRoles: featureMinRoles, rules: departmentAccessRules },
+        { isRopsLeader: userData.isRopsLeader === true }
       );
     },
   };

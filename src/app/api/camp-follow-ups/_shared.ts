@@ -31,7 +31,8 @@ export async function getFollowUpCaller(): Promise<FollowUpCaller | null> {
       featureKey,
       caller.role,
       caller.departmentIds,
-      caller.leadsDepartmentIds
+      caller.leadsDepartmentIds,
+      { isRopsLeader: caller.isRopsLeader }
     );
 
   const [call, manage] = await Promise.all([

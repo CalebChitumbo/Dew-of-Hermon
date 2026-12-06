@@ -9,6 +9,35 @@ import {
 } from "@/types";
 
 /**
+ * Designations a member can hold on top of their role. They grant a fixed set
+ * of features without promoting the person — e.g. a Member or Youth Leader can
+ * be a ROPs Leader and run the camp without becoming an Admin.
+ */
+export interface UserDesignations {
+  isRopsLeader?: boolean;
+}
+
+/**
+ * What a ROPs Leader can do: everything an Admin can do on the ROPs Camp
+ * platform — registrations and payments, capacity, announcements,
+ * sponsorships, check-in, meals, follow-up calls, and the Admissions and Camp
+ * Manager sign-offs on exit passes. Deliberately NOT included: the
+ * Chairperson's final pass approval (camp_pass_chair) and deleting
+ * registrations, which stay with the Chairperson.
+ */
+export const ROPS_LEADER_FEATURES: string[] = [
+  "view_camp_registrations",
+  "manage_camp_registrations",
+  "camp_pass_admissions",
+  "camp_pass_manager",
+  "scan_camp_passes",
+  "serve_camp_meals",
+  "camp_follow_up_calls",
+];
+
+export const ROPS_LEADER_LABEL = "ROPs Leader";
+
+/**
  * All configurable pages in the system.
  * Settings page is excluded — always SUPER_ADMIN only.
  */
@@ -1230,10 +1259,16 @@ export function checkFeatureAccess(
   config?: {
     minRoles?: FeatureMinRoles;
     rules?: DepartmentAccessRule[];
-  }
+  },
+  designations?: UserDesignations
 ): boolean {
   // SUPER_ADMIN always has access
   if (userRole === "SUPER_ADMIN") return true;
+
+  // ROPs Leaders run the camp whatever their role — see ROPS_LEADER_FEATURES.
+  if (designations?.isRopsLeader && ROPS_LEADER_FEATURES.includes(featureKey)) {
+    return true;
+  }
 
   const minRoles = config?.minRoles ?? DEFAULT_FEATURE_MIN_ROLES;
   const rules = config?.rules ?? DEFAULT_DEPARTMENT_ACCESS_RULES;

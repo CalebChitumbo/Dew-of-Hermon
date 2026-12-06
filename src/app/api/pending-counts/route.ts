@@ -32,7 +32,7 @@ export async function GET() {
     const caller = await getCaller();
     if (!caller) return NextResponse.json({ counts: {}, total: 0 });
 
-    const { role, departmentIds, leadsDepartmentIds } = caller;
+    const { role, departmentIds, leadsDepartmentIds, isRopsLeader } = caller;
     const isAdminPlus = hasMinRole(role, "ADMIN");
     const isSuperAdmin = role === "SUPER_ADMIN";
 
@@ -48,7 +48,8 @@ export async function GET() {
         departmentIds,
         leadsDepartmentIds,
         deptMap,
-        config
+        config,
+        { isRopsLeader }
       );
 
     const counts: Record<string, number> = {};

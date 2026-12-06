@@ -35,6 +35,7 @@ export async function GET(
       role: data.role,
       departmentIds: data.departmentIds || [],
       leadsDepartmentIds: data.leadsDepartmentIds || [],
+      isRopsLeader: data.isRopsLeader === true,
       profileImage: data.profileImage || null,
       isActive: data.isActive ?? true,
       lifeGroup: data.lifeGroup || null,
@@ -61,7 +62,7 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, email, phone, role, departmentIds, leadsDepartmentIds, isActive, lifeGroup, isStudent, institutionId } = body;
+    const { name, email, phone, role, departmentIds, leadsDepartmentIds, isActive, lifeGroup, isStudent, institutionId, isRopsLeader } = body;
 
     // Verify the caller's role from their session instead of trusting client-sent callerRole
     const caller = await getCallerRole();
@@ -124,9 +125,24 @@ export async function PUT(
       }
     }
 
+    // The ROPs Leader designation hands out camp admin powers, so it takes
+    // the same permission as changing someone's role.
+    const ropsLeaderChanging =
+      typeof isRopsLeader === "boolean" &&
+      isRopsLeader !== (existingData.isRopsLeader === true);
+    if (ropsLeaderChanging) {
+      if (!(await serverHasFeatureMinRole("change_user_roles", callerRole))) {
+        return NextResponse.json(
+          { error: "You do not have permission to change who is a ROPs Leader" },
+          { status: 403 }
+        );
+      }
+    }
+
     const updateData: Record<string, unknown> = {
       updatedAt: new Date(),
     };
+    if (ropsLeaderChanging) updateData.isRopsLeader = isRopsLeader;
 
     if (name !== undefined) updateData.name = name;
     if (email !== undefined) updateData.email = email;
@@ -168,6 +184,7 @@ export async function PUT(
         role: updatedData.role,
         departmentIds: updatedData.departmentIds || [],
         leadsDepartmentIds: updatedData.leadsDepartmentIds || [],
+        isRopsLeader: updatedData.isRopsLeader === true,
         profileImage: updatedData.profileImage || null,
         isActive: updatedData.isActive ?? true,
         lifeGroup: updatedData.lifeGroup || null,

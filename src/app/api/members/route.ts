@@ -34,6 +34,7 @@ export async function GET() {
         role: data.role,
         departmentIds: data.departmentIds || [],
         leadsDepartmentIds: data.leadsDepartmentIds || [],
+        isRopsLeader: data.isRopsLeader === true,
         profileImage: data.profileImage || null,
         isActive: data.isActive ?? true,
         lifeGroup: data.lifeGroup || null,

@@ -7,6 +7,7 @@ import { safeCollection } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { User, Department, UserRole } from "@/types";
 import { roleLabels } from "@/lib/permissions";
+import { ROPS_LEADER_LABEL } from "@/lib/access-control";
 import { usePermissions } from "@/hooks/usePermissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,11 @@ interface MemberRow {
   role: UserRole;
   departmentIds: string[];
   isActive: boolean;
+  isRopsLeader: boolean;
 }
+
+/** Role-filter value for the ROPs Leader designation (it isn't a role). */
+const ROPS_LEADER_FILTER = "__rops_leader__";
 
 export default function MembersPage() {
   const { userData } = useAuth();
@@ -70,6 +75,7 @@ export default function MembersPage() {
             role: (data.role || "MEMBER") as UserRole,
             departmentIds: data.departmentIds || [],
             isActive: data.isActive ?? true,
+            isRopsLeader: data.isRopsLeader === true,
           };
         });
         setMembers(usersData);
@@ -128,7 +134,11 @@ export default function MembersPage() {
         member.email.toLowerCase().includes(searchQuery.toLowerCase());
 
       // Role filter
-      const matchesRole = filterRole === "all" || member.role === filterRole;
+      const matchesRole =
+        filterRole === "all" ||
+        (filterRole === ROPS_LEADER_FILTER
+          ? member.isRopsLeader
+          : member.role === filterRole);
 
       // Department filter
       const matchesDepartment =
@@ -205,6 +215,7 @@ export default function MembersPage() {
                     {roleLabels[role]}
                   </SelectItem>
                 ))}
+                <SelectItem value={ROPS_LEADER_FILTER}>{ROPS_LEADER_LABEL}s</SelectItem>
               </SelectContent>
             </Select>
 
@@ -291,9 +302,16 @@ export default function MembersPage() {
                       {member.email}
                     </td>
                     <td className="px-6 py-4">
-                      <Badge variant="secondary" className="text-xs">
-                        {roleLabels[member.role]}
-                      </Badge>
+                      <div className="flex flex-wrap gap-1">
+                        <Badge variant="secondary" className="text-xs">
+                          {roleLabels[member.role]}
+                        </Badge>
+                        {member.isRopsLeader && (
+                          <Badge variant="gold" className="text-xs">
+                            {ROPS_LEADER_LABEL}
+                          </Badge>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex flex-wrap gap-1">
@@ -389,6 +407,11 @@ export default function MembersPage() {
                         <Badge variant="secondary" className="text-xs">
                           {roleLabels[member.role]}
                         </Badge>
+                        {member.isRopsLeader && (
+                          <Badge variant="gold" className="text-xs">
+                            {ROPS_LEADER_LABEL}
+                          </Badge>
+                        )}
                         {member.departmentIds.map((deptId) => (
                           <Badge
                             key={deptId}

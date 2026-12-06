@@ -30,8 +30,9 @@ import { RopsFontStyles } from "@/components/rops-camp/RopsFontStyles";
 // ─── CONFIG ─────────────────────────────────────────────────────────
 const camp = CAMPS[0];
 const CAMP_FEE_ZMW = camp.fee;
-const CAMP_DATES = "27 — 31 August 2026";
-const VENUE = "Crested Crane Academy";
+const CAMP_DATES = "Thursday 10 — Monday 14 December 2026";
+// Single source of truth: the camp catalog in lib/camps.ts.
+const VENUE = camp.venue ?? "";
 const CHURCH_ADDRESS = "Tabernacle of David Assembly, Lusaka";
 
 // Camp photos served from public/rops-camp/.

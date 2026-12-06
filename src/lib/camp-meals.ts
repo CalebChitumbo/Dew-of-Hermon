@@ -63,13 +63,13 @@ const SLOT_ORDER: CampMealSlot[] = ["BREAKFAST", "LUNCH", "DINNER"];
 const CAMP_MEAL_PLAN: Record<string, Array<{ date: string; slots: CampMealSlot[] }>> = {
   "rops-x-2026": [
     // Thursday — campers arrive through the afternoon.
-    { date: "2026-08-27", slots: ["DINNER"] },
+    { date: "2026-12-10", slots: ["DINNER"] },
     // Friday, Saturday, Sunday — full days.
-    { date: "2026-08-28", slots: ["BREAKFAST", "LUNCH", "DINNER"] },
-    { date: "2026-08-29", slots: ["BREAKFAST", "LUNCH", "DINNER"] },
-    { date: "2026-08-30", slots: ["BREAKFAST", "LUNCH", "DINNER"] },
+    { date: "2026-12-11", slots: ["BREAKFAST", "LUNCH", "DINNER"] },
+    { date: "2026-12-12", slots: ["BREAKFAST", "LUNCH", "DINNER"] },
+    { date: "2026-12-13", slots: ["BREAKFAST", "LUNCH", "DINNER"] },
     // Monday — breakfast, then departure.
-    { date: "2026-08-31", slots: ["BREAKFAST"] },
+    { date: "2026-12-14", slots: ["BREAKFAST"] },
   ],
 };
 

@@ -17,6 +17,7 @@ import {
   getAssignableRoles,
 } from "@/lib/permissions";
 import { useToast } from "@/hooks/use-toast";
+import { ROPS_LEADER_LABEL } from "@/lib/access-control";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,6 +52,7 @@ import {
   UserCheck,
   X,
   UserCog,
+  Tent,
 } from "lucide-react";
 
 // Roles are now filtered dynamically based on caller via getAssignableRoles
@@ -69,6 +71,7 @@ interface MemberData {
   role: UserRole;
   departmentIds: string[];
   leadsDepartmentIds: string[];
+  isRopsLeader: boolean;
   isActive: boolean;
   lifeGroup: LifeGroup | null;
   isStudent: boolean;
@@ -97,6 +100,7 @@ export default function EditMemberPage() {
   const [selectedDeptIds, setSelectedDeptIds] = useState<string[]>([]);
   const [leadsDeptIds, setLeadsDeptIds] = useState<string[]>([]);
   const [isActive, setIsActive] = useState(true);
+  const [isRopsLeader, setIsRopsLeader] = useState(false);
   const [lifeGroup, setLifeGroup] = useState<LifeGroup | "">("");
   const [isStudent, setIsStudent] = useState(false);
   const [institutionId, setInstitutionId] = useState("");
@@ -122,6 +126,7 @@ export default function EditMemberPage() {
         setSelectedDeptIds(m.departmentIds || []);
         setLeadsDeptIds(m.leadsDepartmentIds || []);
         setIsActive(m.isActive);
+        setIsRopsLeader(m.isRopsLeader === true);
         setLifeGroup(m.lifeGroup || "");
         setIsStudent(m.isStudent || false);
         setInstitutionId(m.institutionId || "");
@@ -217,6 +222,7 @@ export default function EditMemberPage() {
           role,
           departmentIds: selectedDeptIds,
           leadsDepartmentIds: leadsDeptIds,
+          isRopsLeader,
           isActive,
           lifeGroup: lifeGroup || null,
           isStudent,
@@ -478,6 +484,54 @@ export default function EditMemberPage() {
                       Only admins and above can change user roles.
                     </p>
                   </div>
+                )}
+              </div>
+
+              <Separator />
+
+              {/* ROPs Leader designation — on top of the role, not instead of it */}
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold-dark">
+                    <Tent className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <Label>{ROPS_LEADER_LABEL}</Label>
+                    <p className="text-sm text-clay-500 mt-1">
+                      Gives full access to the ROPs Camp platform — registrations,
+                      payments, follow-up calls, check-in, meals, announcements,
+                      sponsorships and exit-pass sign-offs — without making them an
+                      admin. Their role above stays the same. Only the Chairperson
+                      can give the final exit-pass approval or delete registrations.
+                    </p>
+                    {["SUPER_ADMIN", "VICE_CHAIRPERSON", "ADMIN"].includes(role) && (
+                      <p className="text-xs text-clay-400 mt-1">
+                        This member&rsquo;s role already includes ROPs Camp access.
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {canEditRole ? (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isRopsLeader}
+                    aria-label={`${ROPS_LEADER_LABEL}`}
+                    onClick={() => setIsRopsLeader((v) => !v)}
+                    className={`relative mt-1 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                      isRopsLeader ? "bg-gold" : "bg-clay-300"
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        isRopsLeader ? "translate-x-6" : "translate-x-1"
+                      }`}
+                    />
+                  </button>
+                ) : (
+                  <Badge variant={isRopsLeader ? "gold" : "secondary"} className="mt-1 shrink-0">
+                    {isRopsLeader ? "Yes" : "No"}
+                  </Badge>
                 )}
               </div>
 
