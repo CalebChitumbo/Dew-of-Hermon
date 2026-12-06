@@ -9,6 +9,8 @@ export interface SessionCaller {
   email: string | null;
   departmentIds: string[];
   leadsDepartmentIds: string[];
+  /** Runs the ROPs Camp platform without needing an admin role. */
+  isRopsLeader: boolean;
 }
 
 /**
@@ -32,6 +34,7 @@ export async function getSessionCaller(): Promise<SessionCaller | null> {
       email: data.email || null,
       departmentIds: data.departmentIds || [],
       leadsDepartmentIds: data.leadsDepartmentIds || [],
+      isRopsLeader: data.isRopsLeader === true,
     };
   } catch {
     return null;

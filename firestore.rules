@@ -43,14 +43,16 @@ service cloud.firestore {
     function userPrivilegedFieldsUnchanged() {
       return request.resource.data.role == resource.data.role
         && request.resource.data.isActive == resource.data.isActive
-        && request.resource.data.leadsDepartmentIds == resource.data.leadsDepartmentIds;
+        && request.resource.data.leadsDepartmentIds == resource.data.leadsDepartmentIds
+        && request.resource.data.get("isRopsLeader", false) == resource.data.get("isRopsLeader", false);
     }
     match /users/{userId} {
       allow read: if isSignedIn();
       // Client-created profiles are always plain MEMBERs; elevated accounts are
       // provisioned server-side. Blocks self-provisioned admin at sign-up.
       allow create: if (isOwner(userId) || isAdmin())
-        && request.resource.data.role == "MEMBER";
+        && request.resource.data.role == "MEMBER"
+        && request.resource.data.get("isRopsLeader", false) == false;
       allow update: if (isOwner(userId) || isDeptLead())
         && userPrivilegedFieldsUnchanged();
       allow delete: if isSuperAdmin();

@@ -54,6 +54,8 @@ import {
   DEFAULT_FEATURE_MIN_ROLES,
   DEFAULT_DEPARTMENT_ACCESS_RULES,
   DEPARTMENTAL_MANAGERS,
+  ROPS_LEADER_FEATURES,
+  ROPS_LEADER_LABEL,
 } from "@/lib/access-control";
 import { roleLabels } from "@/lib/permissions";
 import { getDocs } from "firebase/firestore";
@@ -610,6 +612,14 @@ function FeaturePermissionsTable({
       {categories.map(([category, features]) => (
         <div key={category}>
           <SectionHeading className="mb-3">{category}</SectionHeading>
+          {category === "ROPs Camp" && (
+            <p className="mb-3 rounded-lg bg-gold/10 px-3 py-2 text-xs text-clay-600">
+              Anyone marked as a <strong>{ROPS_LEADER_LABEL}</strong> on their member
+              profile always has the features tagged &ldquo;{ROPS_LEADER_LABEL}&rdquo;
+              below, whatever their role. Set it under Members → Edit → Role &amp;
+              Status.
+            </p>
+          )}
           <div className="space-y-2">
             {features.map((feat) => {
               const currentMinRole =
@@ -624,6 +634,11 @@ function FeaturePermissionsTable({
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-sm text-clay-700">
                       {feat.label}
+                      {ROPS_LEADER_FEATURES.includes(feat.key) && (
+                        <Badge variant="gold" className="ml-2 align-middle text-[10px]">
+                          {ROPS_LEADER_LABEL}
+                        </Badge>
+                      )}
                     </div>
                     <div className="text-xs text-clay-400">
                       {feat.description}

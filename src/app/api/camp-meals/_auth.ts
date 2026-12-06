@@ -23,7 +23,8 @@ export async function getMealCaller(): Promise<MealCaller | null> {
       featureKey,
       caller.role,
       caller.departmentIds,
-      caller.leadsDepartmentIds
+      caller.leadsDepartmentIds,
+      { isRopsLeader: caller.isRopsLeader }
     );
 
   const [serve, campAdmin] = await Promise.all([

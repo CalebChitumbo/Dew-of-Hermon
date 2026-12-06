@@ -65,7 +65,8 @@ export async function getPassCaller(): Promise<PassCaller | null> {
       featureKey,
       caller.role,
       caller.departmentIds,
-      caller.leadsDepartmentIds
+      caller.leadsDepartmentIds,
+      { isRopsLeader: caller.isRopsLeader }
     );
 
   const [admissions, manager, chair, gate, campAdmin, verifiedEmails] =

@@ -7,9 +7,11 @@ import {
 import {
   DEFAULT_FEATURE_MIN_ROLES,
   DEFAULT_DEPARTMENT_ACCESS_RULES,
+  ROPS_LEADER_FEATURES,
   mergeFeatureMinRoles,
   mergeDepartmentAccessRules,
   checkFeatureAccess,
+  type UserDesignations,
 } from "@/lib/access-control";
 
 const ROLE_HIERARCHY: Record<UserRole, number> = {
@@ -154,6 +156,10 @@ export async function getFeatureRecipients(
           .where("leadsDepartmentIds", "array-contains-any", deptIds.slice(0, 30))
           .get()
       : null,
+    // ROPs Leaders hold the camp features whatever their role.
+    ROPS_LEADER_FEATURES.includes(featureKey)
+      ? users.where("isRopsLeader", "==", true).get()
+      : null,
   ]);
 
   const recipients = new Map<string, FeatureRecipient>();
@@ -169,7 +175,8 @@ export async function getFeatureRecipients(
         (data.departmentIds as string[] | undefined) ?? [],
         (data.leadsDepartmentIds as string[] | undefined) ?? [],
         deptMap,
-        config
+        config,
+        { isRopsLeader: data.isRopsLeader === true }
       );
       if (!allowed) continue;
       recipients.set(doc.id, {
@@ -191,10 +198,15 @@ export async function serverCheckFeatureAccess(
   featureKey: string,
   userRole: UserRole,
   userDepartmentIds: string[],
-  userLeadsDepartmentIds: string[]
+  userLeadsDepartmentIds: string[],
+  designations?: UserDesignations
 ): Promise<boolean> {
   // SUPER_ADMIN always has access (fast path)
   if (userRole === "SUPER_ADMIN") return true;
+  // ROPs Leaders: fixed grant, no config lookup needed.
+  if (designations?.isRopsLeader && ROPS_LEADER_FEATURES.includes(featureKey)) {
+    return true;
+  }
 
   const config = await getFeaturePermissionsConfig();
 
@@ -211,6 +223,7 @@ export async function serverCheckFeatureAccess(
     userDepartmentIds,
     userLeadsDepartmentIds,
     deptMap,
-    config
+    config,
+    designations
   );
 }

@@ -98,6 +98,11 @@ export interface User {
   role: UserRole;
   departmentIds: string[];
   leadsDepartmentIds: string[];
+  /**
+   * ROPs Leader designation — gives the ROPs Camp platform (see
+   * ROPS_LEADER_FEATURES) on top of whatever their role is.
+   */
+  isRopsLeader?: boolean;
   profileImage: string | null;
   isActive: boolean;
   pushEnabled?: boolean;

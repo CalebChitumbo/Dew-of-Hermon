@@ -9,6 +9,7 @@ export interface CallerInfo {
   role: UserRole;
   departmentIds: string[];
   leadsDepartmentIds: string[];
+  isRopsLeader: boolean;
 }
 
 export async function getCallerWithDepartments(): Promise<CallerInfo | null> {
@@ -29,6 +30,7 @@ export async function getCallerWithDepartments(): Promise<CallerInfo | null> {
       departmentIds: (data.departmentIds as string[] | undefined) ?? [],
       leadsDepartmentIds:
         (data.leadsDepartmentIds as string[] | undefined) ?? [],
+      isRopsLeader: data.isRopsLeader === true,
     };
   } catch {
     return null;
@@ -36,8 +38,8 @@ export async function getCallerWithDepartments(): Promise<CallerInfo | null> {
 }
 
 /**
- * True for SUPER_ADMIN, ADMIN, and any DEPARTMENT_LEAD who leads the
- * "ROPs Camp" department (per the manage_camp_registrations feature rule).
+ * True for SUPER_ADMIN, ADMIN, ROPs Leaders, and any DEPARTMENT_LEAD who leads
+ * the "ROPs Camp" department (per the manage_camp_registrations feature rule).
  */
 export async function callerCanManageCampRegistrations(
   caller: CallerInfo
@@ -46,7 +48,8 @@ export async function callerCanManageCampRegistrations(
     "manage_camp_registrations",
     caller.role,
     caller.departmentIds,
-    caller.leadsDepartmentIds
+    caller.leadsDepartmentIds,
+    { isRopsLeader: caller.isRopsLeader }
   );
 }
 
@@ -64,7 +67,8 @@ export async function callerCanViewCampStatus(
       "view_camp_registrations",
       caller.role,
       caller.departmentIds,
-      caller.leadsDepartmentIds
+      caller.leadsDepartmentIds,
+      { isRopsLeader: caller.isRopsLeader }
     ),
     callerCanManageCampRegistrations(caller),
   ]);
