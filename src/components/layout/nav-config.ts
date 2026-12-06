@@ -32,6 +32,7 @@ import {
   BookOpenText,
   Star,
   Mic,
+  PhoneCall,
 } from "lucide-react";
 import { canAccessPage } from "@/lib/access-control";
 import type { PagePermissions, UserRole } from "@/types";
@@ -126,6 +127,8 @@ const MID_ITEMS: NavItem[] = [
   // Read-only camp numbers for department leads. Hidden from anyone who has
   // the full camp page above (see Sidebar/Header), so it never doubles up.
   { label: "Camp Status", href: "/manage/rops-camp/status", icon: Tent, pageKey: "rops_camp_status" },
+  // The follow-up call list — for everyone handed campers to phone.
+  { label: "Camp Calls", href: "/manage/rops-camp/follow-up", icon: PhoneCall, pageKey: "rops_camp_follow_up" },
   { label: "Fundraising", href: "/manage/fundraising", icon: Flame, pageKey: "fundraising" },
   { label: "Affirmations", href: "/affirmations", icon: Sparkles, pageKey: "affirmations" },
   { label: "Talent Showcase", href: "/talents", icon: Star, pageKey: "talents" },

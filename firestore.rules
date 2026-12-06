@@ -348,6 +348,15 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ─── ROPs Camp follow-up calls ───
+    // One record per phone call to a registered camper. Written only through
+    // /api/camp-follow-ups (which checks the camp_follow_up_calls permission);
+    // the summary the team works from is copied onto the registration.
+    match /campFollowUpCalls/{callId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     // ─── Fundraising Braai ───
     // Events and assignments for Sunday fundraising braais. Writes always go
     // through the API (which checks the Fundraising department lead rule),
