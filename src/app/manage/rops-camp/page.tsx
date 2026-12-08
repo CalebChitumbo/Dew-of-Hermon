@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CAMPS, DEFAULT_CAMP_ID } from "@/lib/camps";
 import { fetchWithAuth } from "@/lib/fetchWithAuth";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCampLeadAccess } from "@/hooks/useCampLeadAccess";
@@ -199,27 +200,34 @@ function RopsCampAdminInner() {
     }
   }, [campId]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
+    const silent = opts?.silent === true;
+    if (!silent) setLoading(true);
     try {
       const res = await fetchWithAuth(`/api/camp-registrations?campId=${campId}`);
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Failed to load");
       setRows(json.registrations);
     } catch (err) {
+      // A background refresh that fails keeps the figures already on screen.
+      if (silent) return;
       toast({
         title: "Failed to load registrations",
         description: err instanceof Error ? err.message : "Unknown error",
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [campId, toast]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // Check-ins and gate passes are recorded from other screens (often other
+  // phones), so keep the "In camp" / "Out on pass" figures current.
+  useAutoRefresh(() => load({ silent: true }));
 
   useEffect(() => {
     loadCapacity();
@@ -518,7 +526,7 @@ function RopsCampAdminInner() {
             <Button
               variant="outline"
               className="flex-1 rounded-xl sm:flex-none"
-              onClick={load}
+              onClick={() => load()}
               disabled={loading}
             >
               <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />

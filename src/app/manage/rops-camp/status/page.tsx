@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { DEFAULT_CAMP_ID } from "@/lib/camps";
 import { fetchWithAuth } from "@/lib/fetchWithAuth";
+import { useAutoRefresh } from "@/hooks/useAutoRefresh";
 import { useToast } from "@/hooks/use-toast";
 import { useCampLeadAccess } from "@/hooks/useCampLeadAccess";
 import { PageLoader, LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -91,8 +92,9 @@ function CampStatusInner() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
+    const silent = opts?.silent === true;
+    if (!silent) setLoading(true);
     try {
       const res = await fetchWithAuth(
         `/api/camp-registrations/status?campId=${DEFAULT_CAMP_ID}`
@@ -101,19 +103,24 @@ function CampStatusInner() {
       if (!res.ok) throw new Error(json.error || "Failed to load");
       setStatus(json);
     } catch (err) {
+      // A background refresh that fails keeps the figures already on screen.
+      if (silent) return;
       toast({
         title: "Failed to load camp status",
         description: err instanceof Error ? err.message : "Unknown error",
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [toast]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // Check-ins happen on other screens, so keep the "In camp" figure current.
+  useAutoRefresh(() => load({ silent: true }));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -155,7 +162,7 @@ function CampStatusInner() {
             <Button
               variant="outline"
               className="rounded-xl"
-              onClick={load}
+              onClick={() => load()}
               disabled={loading}
             >
               <RefreshCw
