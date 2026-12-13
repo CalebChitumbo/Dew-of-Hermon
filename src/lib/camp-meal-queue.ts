@@ -107,6 +107,8 @@ export interface CachedCamper {
   allergies: string | null;
   checkedIn: boolean;
   onPass: boolean;
+  /** Left camp for good. Optional: rosters cached before this field existed lack it. */
+  checkedOut?: boolean;
 }
 
 export interface CachedRoster {

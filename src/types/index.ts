@@ -762,6 +762,16 @@ export interface CampRegistration {
   checkedInAt: Date | null;
   checkedInBy: string | null;
   checkedInByName: string | null;
+  /**
+   * Final departure: the camper has left camp for good (end of camp, or sent
+   * home). Recorded by scanning the same QR pass on the check-in screen. Not
+   * the same as `onPass`, which is a temporary absence on an exit pass.
+   * `checkedIn` stays true so the register keeps both arrival and departure.
+   */
+  checkedOut: boolean;
+  checkedOutAt: Date | null;
+  checkedOutBy: string | null;
+  checkedOutByName: string | null;
   /** Tracking for the registration-details + QR email. */
   qrEmailSentAt: Date | null;
   qrEmailSentTo: string | null;

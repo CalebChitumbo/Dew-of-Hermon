@@ -46,12 +46,14 @@ export async function GET(request: Request) {
       adminDb.collection(MEALS_COLLECTION).where("campId", "==", campId).get(),
     ]);
 
-    // On site = checked in at the gate and not currently out on an exit pass.
-    // That is the population the kitchen actually has to feed.
+    // On site = checked in at the gate, not currently out on an exit pass, and
+    // not checked out (left camp). That is the population the kitchen feeds.
     const onSiteIds = new Set<string>();
     regSnap.docs.forEach((doc) => {
       const d = doc.data();
-      if (d.checkedIn === true && d.onPass !== true) onSiteIds.add(doc.id);
+      if (d.checkedIn === true && d.onPass !== true && d.checkedOut !== true) {
+        onSiteIds.add(doc.id);
+      }
     });
 
     const counts = new Map<

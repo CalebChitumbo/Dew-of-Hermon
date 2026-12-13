@@ -622,7 +622,7 @@ function MealsInner() {
   // ── Derived ──
 
   const onSite = useMemo(
-    () => campers.filter((c) => c.checkedIn && !c.onPass),
+    () => campers.filter((c) => c.checkedIn && !c.onPass && !c.checkedOut),
     [campers]
   );
   const servedCount = servedIds.size;

@@ -299,6 +299,19 @@ const COLUMNS: ExportColumn[] = [
     kind: "text",
     value: (r) => r.checkedInByName,
   },
+  { header: "Checked out", width: 11, kind: "bool", value: (r) => r.checkedOut },
+  {
+    header: "Checked out at (CAT)",
+    width: 18,
+    kind: "datetime",
+    value: (r) => timestampSerial(r.checkedOutAt),
+  },
+  {
+    header: "Checked out by",
+    width: 20,
+    kind: "text",
+    value: (r) => r.checkedOutByName,
+  },
   { header: "Out on pass", width: 11, kind: "bool", value: (r) => r.onPass },
   { header: "Check-in code", width: 14, kind: "text", value: (r) => r.checkInCode },
 
@@ -619,6 +632,12 @@ function addSummarySheet(
     Math.max(0, camp.capacity - registrations.length)
   );
   addSummaryRow(sheet, "Checked in", registrations.filter((r) => r.checkedIn).length);
+  addSummaryRow(sheet, "Checked out (left camp)", registrations.filter((r) => r.checkedOut).length);
+  addSummaryRow(
+    sheet,
+    "Still in camp",
+    registrations.filter((r) => r.checkedIn && !r.checkedOut).length
+  );
   addSummaryRow(sheet, "Currently out on pass", registrations.filter((r) => r.onPass).length);
   addSummaryRow(sheet, "Sponsored", registrations.filter((r) => r.sponsorshipId).length);
   addSummaryRow(sheet, "Consent given", registrations.filter((r) => r.consentGiven).length);
