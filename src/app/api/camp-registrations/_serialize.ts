@@ -51,6 +51,11 @@ export function serializeRegistration(
     checkedInAt: data.checkedInAt?.toDate?.()?.toISOString() ?? null,
     checkedInBy: data.checkedInBy ?? null,
     checkedInByName: data.checkedInByName ?? null,
+    // Final departure from camp (see /manage/rops-camp/check-in).
+    checkedOut: data.checkedOut ?? false,
+    checkedOutAt: data.checkedOutAt?.toDate?.()?.toISOString() ?? null,
+    checkedOutBy: data.checkedOutBy ?? null,
+    checkedOutByName: data.checkedOutByName ?? null,
     qrEmailSentAt: data.qrEmailSentAt?.toDate?.()?.toISOString() ?? null,
     qrEmailSentTo: data.qrEmailSentTo ?? null,
     qrEmailCount: data.qrEmailCount ?? 0,

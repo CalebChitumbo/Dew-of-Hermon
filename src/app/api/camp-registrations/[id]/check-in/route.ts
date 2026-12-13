@@ -40,6 +40,15 @@ export async function POST(
       return NextResponse.json({ error: "Registration not found" }, { status: 404 });
     }
 
+    // Undoing an arrival while a departure is on record would leave the
+    // register saying "left camp" for someone who never arrived.
+    if (!body.checkedIn && doc.data()?.checkedOut === true) {
+      return NextResponse.json(
+        { error: "This camper has been checked out. Undo the check-out first." },
+        { status: 409 }
+      );
+    }
+
     const now = new Date();
     const updates = body.checkedIn
       ? {

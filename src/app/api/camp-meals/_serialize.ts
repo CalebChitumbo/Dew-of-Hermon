@@ -47,6 +47,7 @@ export function serializeCamperForLine(
     allergies: data.allergies ?? null,
     checkedIn: data.checkedIn ?? false,
     onPass: data.onPass ?? false,
+    checkedOut: data.checkedOut ?? false,
   };
 }
 

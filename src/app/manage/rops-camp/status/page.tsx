@@ -41,6 +41,7 @@ interface StatusCamper {
   gender: string | null;
   paymentStatus: string;
   checkedIn: boolean;
+  checkedOut: boolean;
   createdAt: string | null;
 }
 
@@ -59,6 +60,7 @@ interface CampStatus {
   unpaid: number;
   refunded: number;
   checkedIn: number;
+  checkedOut: number;
   campers: StatusCamper[];
 }
 
@@ -240,7 +242,11 @@ function CampStatusInner() {
           tone="teal"
           label="In camp"
           value={status?.checkedIn ?? "—"}
-          hint="checked in at the gate"
+          hint={
+            status?.checkedOut
+              ? `${status.checkedOut} checked out · left camp`
+              : "checked in at the gate"
+          }
           accent="bg-teal"
           art={<UserCheck className="h-24 w-24" strokeWidth={1} />}
         />
@@ -347,7 +353,7 @@ function CampStatusInner() {
                         <PaymentBadge status={c.paymentStatus} />
                       </td>
                       <td className="px-2 py-3 text-xs text-clay-700">
-                        {c.checkedIn ? "In camp" : "—"}
+                        {c.checkedOut ? "Left camp" : c.checkedIn ? "In camp" : "—"}
                       </td>
                       <td className="px-2 py-3 text-xs text-clay-500">
                         {c.createdAt

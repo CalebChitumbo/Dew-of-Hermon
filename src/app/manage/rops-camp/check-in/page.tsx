@@ -27,7 +27,10 @@ import {
   CheckCircle2,
   Clock,
   HeartHandshake,
+  DoorOpen,
   KeyRound,
+  LogIn,
+  LogOut,
   QrCode,
   RotateCcw,
   ScanLine,
@@ -55,8 +58,20 @@ interface LookupRegistration {
   checkedIn: boolean;
   checkedInAt: string | null;
   checkedInByName: string | null;
+  checkedOut: boolean;
+  checkedOutAt: string | null;
+  checkedOutByName: string | null;
+  /** Temporarily off-site on an exit pass — must be scanned back in first. */
+  onPass: boolean;
   createdAt: string;
 }
+
+/** Which way people are going through the gate right now. */
+type GateMode = "IN" | "OUT";
+
+// Remembered per device, so the phone at the gate on departure day stays in
+// "Leaving" mode between scans and page reloads.
+const MODE_STORAGE_KEY = "rops-camp-gate-mode";
 
 interface LookupCamp {
   id: string;
@@ -103,6 +118,26 @@ function CheckInInner() {
     camp: LookupCamp | null;
   } | null>(null);
   const [checkInBusy, setCheckInBusy] = useState(false);
+  const [mode, setModeState] = useState<GateMode>("IN");
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(MODE_STORAGE_KEY) === "OUT") {
+        setModeState("OUT");
+      }
+    } catch {
+      // Storage blocked (private mode) — default to arrivals.
+    }
+  }, []);
+
+  const setMode = (next: GateMode) => {
+    setModeState(next);
+    try {
+      window.localStorage.setItem(MODE_STORAGE_KEY, next);
+    } catch {
+      // Not remembered across reloads; the switch still works.
+    }
+  };
 
   // Camera / scanner state
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -240,6 +275,36 @@ function CheckInInner() {
     }
   };
 
+  const toggleCheckOut = async (nextCheckedOut: boolean) => {
+    if (!result) return;
+    setCheckInBusy(true);
+    try {
+      const res = await fetchWithAuth(
+        `/api/camp-registrations/${result.registration.id}/check-out`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ checkedOut: nextCheckedOut }),
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Failed");
+      setResult({ ...result, registration: json.registration });
+      toast({
+        title: nextCheckedOut ? "Checked out ✓" : "Check-out undone",
+        description: `${json.registration.firstName} ${json.registration.lastName}`,
+      });
+    } catch (err) {
+      toast({
+        title: "Update failed",
+        description: err instanceof Error ? err.message : "Unknown error",
+        variant: "destructive",
+      });
+    } finally {
+      setCheckInBusy(false);
+    }
+  };
+
   const reset = () => {
     setResult(null);
     setLookupError(null);
@@ -251,8 +316,12 @@ function CheckInInner() {
       <PageHeader
         icon={ScanLine}
         tone="gold"
-        title="Camp check-in"
-        description="Scan a camper's QR pass to see their payment status and check them in."
+        title={mode === "OUT" ? "Camp check-out" : "Camp check-in"}
+        description={
+          mode === "OUT"
+            ? "Scan a camper's QR pass as they leave camp to check them out."
+            : "Scan a camper's QR pass to see their payment status and check them in."
+        }
         actions={
           <Link href="/manage/rops-camp">
             <Button variant="outline" className="rounded-xl">
@@ -263,13 +332,49 @@ function CheckInInner() {
         }
       />
 
+      {/* Arriving / Leaving switch — the same QR pass is scanned both ways. */}
+      <div
+        role="radiogroup"
+        aria-label="Gate direction"
+        className="grid grid-cols-2 gap-1 rounded-2xl border border-clay-200/80 bg-white p-1"
+      >
+        {(
+          [
+            { value: "IN", label: "Arriving", icon: LogIn },
+            { value: "OUT", label: "Leaving camp", icon: LogOut },
+          ] as const
+        ).map(({ value, label, icon: Icon }) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={mode === value}
+            onClick={() => setMode(value)}
+            className={cn(
+              "flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors",
+              mode === value
+                ? value === "OUT"
+                  ? "bg-clay-800 text-white"
+                  : "bg-gold text-clay-900"
+                : "text-clay-600 hover:bg-cream"
+            )}
+          >
+            <Icon className="h-4 w-4" />
+            {label}
+          </button>
+        ))}
+      </div>
+
       {result ? (
         <ResultCard
           registration={result.registration}
           camp={result.camp}
+          mode={mode}
           busy={checkInBusy}
           onCheckIn={() => toggleCheckIn(true)}
           onUndo={() => toggleCheckIn(false)}
+          onCheckOut={() => toggleCheckOut(true)}
+          onUndoCheckOut={() => toggleCheckOut(false)}
           onNext={reset}
         />
       ) : (
@@ -371,16 +476,22 @@ function CheckInInner() {
 function ResultCard({
   registration: reg,
   camp,
+  mode,
   busy,
   onCheckIn,
   onUndo,
+  onCheckOut,
+  onUndoCheckOut,
   onNext,
 }: {
   registration: LookupRegistration;
   camp: LookupCamp | null;
+  mode: GateMode;
   busy: boolean;
   onCheckIn: () => void;
   onUndo: () => void;
+  onCheckOut: () => void;
+  onUndoCheckOut: () => void;
   onNext: () => void;
 }) {
   const paid = reg.paymentStatus === "PAID";
@@ -451,21 +562,85 @@ function ResultCard({
           )}
         </div>
 
-        {reg.checkedIn ? (
+        {reg.checkedOut ? (
+          <div className="flex items-start gap-2.5 rounded-2xl border border-clay-200 bg-clay-50 p-4">
+            <LogOut className="mt-0.5 h-5 w-5 shrink-0 text-clay-600" />
+            <div className="text-sm text-clay-800">
+              <span className="font-semibold">Checked out — left camp</span>
+              {reg.checkedOutAt && (
+                <> · {format(new Date(reg.checkedOutAt), "MMM d, HH:mm")}</>
+              )}
+              {reg.checkedOutByName && <> by {reg.checkedOutByName}</>}
+            </div>
+          </div>
+        ) : reg.onPass ? (
+          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <DoorOpen className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <div className="text-sm text-amber-900">
+              <span className="font-semibold">Out on an exit pass.</span>{" "}
+              {mode === "OUT"
+                ? "Scan their exit pass back in at the gate before checking them out."
+                : "Scan their exit pass at the gate to sign them back in."}
+            </div>
+          </div>
+        ) : reg.checkedIn ? (
           <div className="flex items-start gap-2.5 rounded-2xl border border-green-200 bg-green-50 p-4">
             <UserCheck className="mt-0.5 h-5 w-5 shrink-0 text-green-600" />
             <div className="text-sm text-green-800">
-              <span className="font-semibold">Already checked in</span>
+              <span className="font-semibold">
+                {mode === "OUT" ? "In camp" : "Already checked in"}
+              </span>
               {reg.checkedInAt && (
-                <> · {format(new Date(reg.checkedInAt), "MMM d, HH:mm")}</>
+                <>
+                  {" "}
+                  · {mode === "OUT" ? "arrived " : ""}
+                  {format(new Date(reg.checkedInAt), "MMM d, HH:mm")}
+                </>
               )}
               {reg.checkedInByName && <> by {reg.checkedInByName}</>}
+            </div>
+          </div>
+        ) : mode === "OUT" ? (
+          <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <div className="text-sm text-amber-900">
+              <span className="font-semibold">Never checked in.</span> Check
+              them in first if they did attend, then check them out.
             </div>
           </div>
         ) : null}
 
         <div className="flex flex-col gap-2 sm:flex-row">
-          {reg.checkedIn ? (
+          {reg.checkedOut ? (
+            <Button
+              variant="outline"
+              className="h-12 flex-1 rounded-xl"
+              onClick={onUndoCheckOut}
+              disabled={busy}
+            >
+              <Undo2 className="mr-2 h-4 w-4" />
+              {busy ? "Working..." : "Undo check-out"}
+            </Button>
+          ) : !reg.checkedIn ? (
+            <Button
+              variant={mode === "OUT" ? "outline" : "gold"}
+              className="h-12 flex-1 rounded-xl text-base"
+              onClick={onCheckIn}
+              disabled={busy}
+            >
+              <UserCheck className="mr-2 h-5 w-5" />
+              {busy ? "Checking in..." : "Check in to camp"}
+            </Button>
+          ) : mode === "OUT" ? (
+            <Button
+              className="h-12 flex-1 rounded-xl bg-clay-800 text-base text-white hover:bg-clay-900"
+              onClick={onCheckOut}
+              disabled={busy || reg.onPass}
+            >
+              <LogOut className="mr-2 h-5 w-5" />
+              {busy ? "Checking out..." : "Check out of camp"}
+            </Button>
+          ) : (
             <Button
               variant="outline"
               className="h-12 flex-1 rounded-xl"
@@ -474,16 +649,6 @@ function ResultCard({
             >
               <Undo2 className="mr-2 h-4 w-4" />
               {busy ? "Working..." : "Undo check-in"}
-            </Button>
-          ) : (
-            <Button
-              variant="gold"
-              className="h-12 flex-1 rounded-xl text-base"
-              onClick={onCheckIn}
-              disabled={busy}
-            >
-              <UserCheck className="mr-2 h-5 w-5" />
-              {busy ? "Checking in..." : "Check in to camp"}
             </Button>
           )}
           <Button

@@ -186,6 +186,16 @@ export async function POST(request: Request) {
     const asDesk = caller.can.admissions;
     const openAtStage: CampPassStage = asDesk ? "MANAGER" : "ADMISSIONS";
 
+    if (reg.checkedOut === true) {
+      return NextResponse.json(
+        {
+          error:
+            "This camper has already checked out of camp, so an exit pass isn't needed.",
+        },
+        { status: 409 }
+      );
+    }
+
     const existing = await findActivePass(registrationId);
     if (existing) {
       return NextResponse.json(

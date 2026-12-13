@@ -57,6 +57,7 @@ import {
   UserCheck,
   UserPlus,
   UtensilsCrossed,
+  LogOut,
   Printer,
   SlidersHorizontal,
   FileSpreadsheet,
@@ -112,6 +113,10 @@ interface RegistrationRow {
   checkedIn: boolean;
   checkedInAt: string | null;
   checkedInByName: string | null;
+  /** Left camp for good (final departure, not an exit pass). */
+  checkedOut: boolean;
+  checkedOutAt: string | null;
+  checkedOutByName: string | null;
   /** Temporarily off-site on an approved exit pass. */
   onPass: boolean;
   qrEmailSentAt: string | null;
@@ -172,7 +177,13 @@ function RopsCampAdminInner() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<
-    "all" | CampPaymentStatus | "SPONSORED" | "UNSPONSORED"
+    | "all"
+    | CampPaymentStatus
+    | "SPONSORED"
+    | "UNSPONSORED"
+    | "IN_CAMP"
+    | "CHECKED_OUT"
+    | "NOT_ARRIVED"
   >("all");
   const [tagsBusy, setTagsBusy] = useState(false);
   const [exportBusy, setExportBusy] = useState(false);
@@ -237,12 +248,24 @@ function RopsCampAdminInner() {
     const paid = rows.filter((r) => r.paymentStatus === "PAID").length;
     const unpaid = rows.filter((r) => r.paymentStatus === "UNPAID").length;
     const refunded = rows.filter((r) => r.paymentStatus === "REFUNDED").length;
-    const checkedIn = rows.filter((r) => r.checkedIn).length;
+    // "In camp" counts people who arrived and haven't left for good — those
+    // out on a temporary exit pass are still campers and stay in the figure.
+    const checkedIn = rows.filter((r) => r.checkedIn && !r.checkedOut).length;
+    const checkedOut = rows.filter((r) => r.checkedOut).length;
     const onPass = rows.filter((r) => r.onPass).length;
     const revenue = rows
       .filter((r) => r.paymentStatus === "PAID")
       .reduce((sum, r) => sum + (r.paymentAmount ?? camp.fee), 0);
-    return { total: rows.length, paid, unpaid, refunded, checkedIn, onPass, revenue };
+    return {
+      total: rows.length,
+      paid,
+      unpaid,
+      refunded,
+      checkedIn,
+      checkedOut,
+      onPass,
+      revenue,
+    };
   }, [rows, camp.fee]);
 
   /** The cap in force — the live setting, falling back to the catalog value. */
@@ -348,6 +371,12 @@ function RopsCampAdminInner() {
         if (!r.sponsorshipId) return false;
       } else if (statusFilter === "UNSPONSORED") {
         if (r.sponsorshipId) return false;
+      } else if (statusFilter === "IN_CAMP") {
+        if (!r.checkedIn || r.checkedOut) return false;
+      } else if (statusFilter === "CHECKED_OUT") {
+        if (!r.checkedOut) return false;
+      } else if (statusFilter === "NOT_ARRIVED") {
+        if (r.checkedIn) return false;
       } else if (statusFilter !== "all" && r.paymentStatus !== statusFilter) {
         return false;
       }
@@ -520,7 +549,7 @@ function RopsCampAdminInner() {
             <Link href="/manage/rops-camp/check-in" className="flex-1 sm:flex-none">
               <Button variant="gold" className="w-full rounded-xl">
                 <ScanLine className="mr-2 h-4 w-4" />
-                Check-in
+                Check in / out
               </Button>
             </Link>
             <Button
@@ -677,7 +706,11 @@ function RopsCampAdminInner() {
           tone="teal"
           label="In camp"
           value={stats.checkedIn}
-          hint="checked in at the gate"
+          hint={
+            stats.checkedOut > 0
+              ? `${stats.checkedOut} checked out · left camp`
+              : "checked in at the gate"
+          }
           accent="bg-teal"
           art={<UserCheck className="h-24 w-24" strokeWidth={1} />}
         />
@@ -732,6 +765,9 @@ function RopsCampAdminInner() {
                 <SelectItem value="REFUNDED">Refunded</SelectItem>
                 <SelectItem value="SPONSORED">Sponsored</SelectItem>
                 <SelectItem value="UNSPONSORED">Not sponsored</SelectItem>
+                <SelectItem value="IN_CAMP">In camp</SelectItem>
+                <SelectItem value="CHECKED_OUT">Checked out</SelectItem>
+                <SelectItem value="NOT_ARRIVED">Not arrived</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -827,7 +863,12 @@ function RopsCampAdminInner() {
                           {row.followUp.callCount > 0 && (
                             <FollowUpBadge followUp={row.followUp} prefix="Call:" />
                           )}
-                          {row.onPass ? (
+                          {row.checkedOut ? (
+                            <Badge className="bg-clay-200 text-clay-800 hover:bg-clay-200">
+                              <LogOut className="mr-1 h-3 w-3" />
+                              Left camp
+                            </Badge>
+                          ) : row.onPass ? (
                             <Badge className="bg-clay-800 text-white hover:bg-clay-800">
                               <DoorOpen className="mr-1 h-3 w-3" />
                               Out on pass
@@ -1276,7 +1317,12 @@ function RegistrationCardLux({
         {row.followUp.callCount > 0 && (
           <FollowUpBadge followUp={row.followUp} prefix="Call:" />
         )}
-        {row.onPass ? (
+        {row.checkedOut ? (
+          <Badge className="bg-clay-200 text-clay-800 hover:bg-clay-200">
+            <LogOut className="mr-1 h-3 w-3" />
+            Left camp
+          </Badge>
+        ) : row.onPass ? (
           <Badge className="bg-clay-800 text-white hover:bg-clay-800">
             <DoorOpen className="mr-1 h-3 w-3" />
             Out on pass
@@ -1589,7 +1635,13 @@ function RegistrationDialog({
               <Info
                 label="Status"
                 value={
-                  row.checkedIn
+                  row.checkedOut
+                    ? `Left camp${
+                        row.checkedOutAt
+                          ? ` on ${format(new Date(row.checkedOutAt), "MMM d, HH:mm")}`
+                          : ""
+                      }${row.checkedOutByName ? ` (by ${row.checkedOutByName})` : ""}`
+                    : row.checkedIn
                     ? `In camp${
                         row.checkedInAt
                           ? ` since ${format(new Date(row.checkedInAt), "MMM d, HH:mm")}`

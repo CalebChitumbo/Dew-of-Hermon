@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  *
  * Deliberately narrower than GET /api/camp-registrations: it returns the
  * headline numbers and a camper list limited to name, church/school, payment
- * status and check-in state. Medical notes, allergies, medications, phone
+ * status and check-in/check-out state. Medical notes, allergies, medications, phone
  * numbers, addresses and parent/emergency contacts are never included — those
  * stay with the people who manage the camp.
  */
@@ -56,6 +56,7 @@ export async function GET(request: Request) {
           gender: (d.gender as string) ?? null,
           paymentStatus: (d.paymentStatus as string) ?? "UNPAID",
           checkedIn: !!d.checkedIn,
+          checkedOut: !!d.checkedOut,
           createdAt:
             (d.createdAt?.toDate?.() as Date | undefined)?.toISOString() ?? null,
         };
@@ -65,7 +66,9 @@ export async function GET(request: Request) {
     const paid = campers.filter((c) => c.paymentStatus === "PAID").length;
     const unpaid = campers.filter((c) => c.paymentStatus === "UNPAID").length;
     const refunded = campers.filter((c) => c.paymentStatus === "REFUNDED").length;
-    const checkedIn = campers.filter((c) => c.checkedIn).length;
+    // "In camp" = arrived and not yet left for good.
+    const checkedIn = campers.filter((c) => c.checkedIn && !c.checkedOut).length;
+    const checkedOut = campers.filter((c) => c.checkedOut).length;
 
     return NextResponse.json({
       camp: {
@@ -82,6 +85,7 @@ export async function GET(request: Request) {
       unpaid,
       refunded,
       checkedIn,
+      checkedOut,
       campers,
     });
   } catch (error) {
